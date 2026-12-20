@@ -1,33 +1,75 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 export default function Home() {
   const nim = import.meta.env.VITE_NIM || '2428240129';
+  const navigate = useNavigate();
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    navigate('/login');
+  };
 
   return (
-    <div style={{ textAlign: 'center', marginTop: '4rem', fontFamily: 'sans-serif' }}>
-      <h1 style={{ fontSize: '2.5rem', marginBottom: '0.75rem', color: '#1e293b' }}>
-        Resep Masakan Nusantara
-      </h1>
-      <p style={{ color: '#475569', margin: '0.4rem 0', fontSize: '1.1rem' }}>
-        Selamat datang di Portal Resep Masakan Nusantara.
-      </p>
-      <p style={{ color: '#475569', margin: '0.4rem 0 1.2rem 0', fontSize: '1.1rem', fontWeight: 'bold' }}>
-        NPM: {nim}
-      </p>
-      <div style={{ display: 'flex', justifyContent: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
-        <Link to="/recipes" style={{ color: '#4f46e5', fontSize: '1.1rem' }}>
-          Lihat Daftar Resep Masakan
+    <div>
+      {/* Navbar Atas */}
+      <nav className="topnav">
+        <Link to="/" className="nav-brand">
+          <div className="nav-logo">R</div>
+          <span>DapurNusantara</span>
         </Link>
-        <Link to="/categories" style={{ color: '#4f46e5', fontSize: '1.1rem' }}>
-          Lihat Kategori
-        </Link>
-        <Link to="/register" style={{ color: '#059669', fontSize: '1.1rem' }}>
-          Form Register
-        </Link>
-        <Link to="/recipes/add" style={{ color: '#059669', fontSize: '1.1rem' }}>
-          + Tambah Resep
-        </Link>
-      </div>
+
+        <div className="nav-links">
+          <Link to="/" className="nav-link active">Beranda</Link>
+          <Link to="/recipes" className="nav-link">Resep</Link>
+          <Link to="/categories" className="nav-link">Kategori</Link>
+        </div>
+
+        <div className="nav-actions">
+          <Link to="/recipes/add" className="btn-amber">+ Tambah Resep</Link>
+          {user ? (
+            <button onClick={handleLogout} className="btn-outline-light">
+              Logout ({user.role})
+            </button>
+          ) : (
+            <Link to="/login" className="btn-outline-light">Login</Link>
+          )}
+        </div>
+      </nav>
+
+      <main className="container">
+        <section className="hero-banner">
+          <div>
+            <span className="hero-tag">NPM: {nim}</span>
+            <h1>Selamat Datang di Portal Resep Masakan Nusantara</h1>
+            <p>
+              Kelola koleksi resep autentik dan kategori masakan Indonesia dalam satu ruang yang rapi dan modern.
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <Link to="/recipes" className="btn-amber">Lihat Daftar Resep →</Link>
+            {!user && (
+              <Link to="/login" className="btn-outline-light">Masuk / Login</Link>
+            )}
+          </div>
+        </section>
+
+        <section className="stats-grid">
+          <Link to="/recipes" className="stat-card" style={{ cursor: 'pointer' }}>
+            <div className="label">Menu Utama</div>
+            <div className="value" style={{ fontSize: '1.25rem' }}>Daftar Resep →</div>
+          </Link>
+          <Link to="/categories" className="stat-card" style={{ cursor: 'pointer' }}>
+            <div className="label">Kelompok</div>
+            <div className="value" style={{ fontSize: '1.25rem' }}>Kategori Masakan →</div>
+          </Link>
+          <Link to="/recipes/add" className="stat-card" style={{ cursor: 'pointer' }}>
+            <div className="label">Kontribusi</div>
+            <div className="value" style={{ fontSize: '1.25rem', color: '#d97706' }}>+ Tambah Resep</div>
+          </Link>
+        </section>
+      </main>
     </div>
   );
 }
