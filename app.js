@@ -1,13 +1,21 @@
 const express = require('express');
+const cors = require('cors');
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Konfigurasi CORS agar frontend Vite (localhost:5173) bisa mengakses API ini
+app.use(cors({
+  origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key']
+}));
 
 app.use(express.json());
 
 // Middleware Pengecekan API Key (Menolak request jika x-api-key tidak sesuai)
 const cekApiKey = (req, res, next) => {
   const apiKey = req.headers['x-api-key'];
-  const validApiKey = process.env.API_KEY || 'kunci_rahasia_paw2'; // Sesuaikan dengan variabel environment kamu
+  const validApiKey = process.env.API_KEY || 'kunci_rahasia_paw2';
 
   if (!apiKey || apiKey !== validApiKey) {
     return res.status(401).json({
@@ -169,7 +177,6 @@ app.delete('/recipes/:id', cekApiKey, (req, res) => {
 });
 
 if (process.env.NODE_ENV !== 'production') {
-  const PORT = process.env.PORT || 3000;
   app.listen(PORT, () => {
     console.log(`Server berjalan di http://localhost:${PORT}`);
   });
