@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -10,12 +11,12 @@ const User = require('../models/User');
 const app = express();
 const JWT_SECRET = process.env.JWT_SECRET || 'rahasia_paw2_2428240129';
 
-app.use(cors({ origin: 'http://localhost:5173' }));
+app.use(cors({ origin: process.env.CORS_ORIGIN || 'http://localhost:5173' }));
 app.use(express.json());
 
-// KONEKSI KE MONGODB
-mongoose.connect('mongodb://127.0.0.1:27017/db_resep_masakan')
-  .then(() => console.log('Terhubung ke MongoDB!'))
+// KONEKSI KE MONGODB ATLAS (dari file .env)
+mongoose.connect(process.env.MONGODB_URI)
+  .then(() => console.log('Terhubung ke MongoDB Atlas!'))
   .catch(err => console.error('Gagal koneksi MongoDB:', err));
 
 // ==========================================
@@ -104,7 +105,7 @@ app.post('/auth/login', async (req, res) => {
 });
 
 // ==========================================
-// 1. ENDPOINT KATEGORI (Target Referencing)
+// 1. ENDPOINT KATEGORI (CRUD Lengkap)
 // ==========================================
 
 // POST Tambah Kategori
@@ -122,6 +123,49 @@ app.get('/kategori', async (req, res) => {
   try {
     const kategori = await Kategori.find();
     res.status(200).json(kategori);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET Detail Kategori berdasarkan ID
+app.get('/kategori/:id', async (req, res) => {
+  try {
+    const kategori = await Kategori.findById(req.params.id);
+    if (!kategori) {
+      return res.status(404).json({ error: 'Kategori tidak ditemukan.' });
+    }
+    res.status(200).json(kategori);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// PUT Update Kategori
+app.put('/kategori/:id', async (req, res) => {
+  try {
+    const updated = await Kategori.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    );
+    if (!updated) {
+      return res.status(404).json({ error: 'Kategori tidak ditemukan.' });
+    }
+    res.status(200).json(updated);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// DELETE Hapus Kategori
+app.delete('/kategori/:id', async (req, res) => {
+  try {
+    const deleted = await Kategori.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ error: 'Kategori tidak ditemukan.' });
+    }
+    res.status(200).json({ message: 'Kategori berhasil dihapus.' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -208,7 +252,7 @@ app.delete('/recipes/:id', verifyToken, isAdmin, async (req, res) => {
 });
 
 // Jalankan Server
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Server berjalan di http://localhost:${PORT}`);
 });

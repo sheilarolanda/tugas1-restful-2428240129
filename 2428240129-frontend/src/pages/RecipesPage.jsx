@@ -6,6 +6,7 @@ export default function RecipesPage() {
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [selectedRecipe, setSelectedRecipe] = useState(null);
   const navigate = useNavigate();
 
   const nim = import.meta.env.VITE_NIM || '2428240129';
@@ -24,6 +25,7 @@ export default function RecipesPage() {
     try {
       await api.delete(`/recipes/${id}`);
       setRecipes((prev) => prev.filter((item) => item._id !== id));
+      if (selectedRecipe?._id === id) setSelectedRecipe(null);
     } catch (err) {
       alert(err.response?.data?.error || 'Gagal menghapus resep.');
     }
@@ -115,7 +117,12 @@ export default function RecipesPage() {
               <p style={{ color: '#64748b' }}>Belum ada data resep di database.</p>
             ) : (
               recipes.map((item, idx) => (
-                <div className="recipe-card" key={item._id || idx}>
+                <div
+                  className="recipe-card"
+                  key={item._id || idx}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => setSelectedRecipe(item)}
+                >
                   <div>
                     <div className="recipe-top">
                       <span className="badge-amber">{item.kategoriId?.namaKategori || 'Umum'}</span>
@@ -131,17 +138,156 @@ export default function RecipesPage() {
                     </div>
                   </div>
 
-                  {isAdmin && (
-                    <button className="btn-delete-soft" onClick={() => handleDelete(item._id)}>
-                      Hapus Resep
+                  <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedRecipe(item);
+                      }}
+                      style={{
+                        flex: 1,
+                        padding: '0.55rem 0.75rem',
+                        borderRadius: '8px',
+                        border: '1px solid #d97706',
+                        background: '#fef3c7',
+                        color: '#b45309',
+                        fontWeight: 600,
+                        fontSize: '0.85rem',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Lihat Bahan & Detail
                     </button>
-                  )}
+
+                    {isAdmin && (
+                      <button
+                        className="btn-delete-soft"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDelete(item._id);
+                        }}
+                      >
+                        Hapus Resep
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))
             )}
           </div>
         )}
       </main>
+
+      {/* Pop-up / Modal Detail Resep */}
+      {selectedRecipe && (
+        <div
+          onClick={() => setSelectedRecipe(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+            zIndex: 999
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#fff',
+              borderRadius: '16px',
+              maxWidth: '520px',
+              width: '100%',
+              padding: '1.75rem',
+              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.15)',
+              position: 'relative',
+              maxHeight: '85vh',
+              overflowY: 'auto'
+            }}
+          >
+            <button
+              onClick={() => setSelectedRecipe(null)}
+              style={{
+                position: 'absolute',
+                top: '1rem',
+                right: '1rem',
+                border: 'none',
+                background: '#f1f5f9',
+                borderRadius: '50%',
+                width: '32px',
+                height: '32px',
+                cursor: 'pointer',
+                fontWeight: 'bold',
+                color: '#475569'
+              }}
+            >
+              ✕
+            </button>
+
+            <span className="badge-amber">
+              {selectedRecipe.kategoriId?.namaKategori || 'Umum'}
+            </span>
+            <h2 style={{ margin: '0.75rem 0 0.5rem', color: '#0f172a' }}>
+              {selectedRecipe.namaResep}
+            </h2>
+
+            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', fontSize: '0.88rem', color: '#64748b', marginBottom: '1.25rem' }}>
+              <span>Asal: <strong>{selectedRecipe.asalDaerah || '-'}</strong></span>
+              <span>Waktu: <strong>{selectedRecipe.waktuMasakMenit} menit</strong></span>
+              <span style={{ textTransform: 'capitalize' }}>
+                Kesulitan: <strong>{selectedRecipe.tingkatKesulitan}</strong>
+              </span>
+            </div>
+
+            {/* Bagian Bahan / Bumbu */}
+            <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1rem' }}>
+              <h4 style={{ margin: '0 0 0.75rem', color: '#0f172a' }}>Bahan / Bumbu:</h4>
+              {Array.isArray(selectedRecipe.bahan) && selectedRecipe.bahan.length > 0 ? (
+                <ul style={{ margin: 0, paddingLeft: '1.25rem', color: '#334155', lineHeight: 1.7 }}>
+                  {selectedRecipe.bahan.map((b, i) => (
+                    <li key={i}>{b}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p style={{ color: '#94a3b8', margin: 0 }}>Belum ada daftar bahan yang dicantumkan.</p>
+              )}
+            </div>
+
+            {/* Bagian Langkah-langkah Memasak */}
+            <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1rem', marginTop: '1rem' }}>
+              <h4 style={{ margin: '0 0 0.75rem', color: '#0f172a' }}>Langkah-langkah Memasak:</h4>
+              {Array.isArray(selectedRecipe.langkah) && selectedRecipe.langkah.length > 0 ? (
+                <ol style={{ margin: 0, paddingLeft: '1.25rem', color: '#334155', lineHeight: 1.7 }}>
+                  {selectedRecipe.langkah.map((step, i) => (
+                    <li key={i} style={{ marginBottom: '0.4rem' }}>{step}</li>
+                  ))}
+                </ol>
+              ) : (
+                <p style={{ color: '#94a3b8', margin: 0 }}>Belum ada langkah memasak yang dicantumkan.</p>
+              )}
+            </div>
+
+            <button
+              onClick={() => setSelectedRecipe(null)}
+              style={{
+                marginTop: '1.5rem',
+                width: '100%',
+                padding: '0.7rem',
+                borderRadius: '10px',
+                border: 'none',
+                background: '#0f172a',
+                color: '#fff',
+                fontWeight: 600,
+                cursor: 'pointer'
+              }}
+            >
+              Tutup
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

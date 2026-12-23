@@ -4,6 +4,7 @@ const recipeSchema = new mongoose.Schema({
   namaResep: { type: String, required: true },
   asalDaerah: { type: String, required: true },
   bahan: [{ type: String }],
+  langkah: [{ type: String }],
   waktuMasakMenit: { type: Number, required: true },
   tingkatKesulitan: { type: String, required: true },
   kategoriId: { 
